@@ -8,7 +8,7 @@
 
 ## 走进莫奈的世界
 
-[下载正式版（单文件 HTML）](../../releases/latest/download/impression-sunrise.html)
+[在线体验](https://bowen-co.github.io/impression-sunrise/) · [下载正式版（单文件 HTML）](../../releases/latest/download/impression-sunrise.html)
 
 下载后用支持 WebGL 2 的桌面浏览器打开。轻点画面或移动鼠标，唤出「带我进去」；也可以按住水里的一抹颜色，自由漫游。建议全屏、戴上耳机。触屏已通过模拟测试，实体手机表现尚未实测，建议优先使用电脑。如只想欣赏，可以观看发布的艺术短片。
 
@@ -21,4 +21,4 @@
 
 ## English
 
-A dynamic, interactive interpretation of Claude Monet’s *Impression, Sunrise* (1872), created by Bowen with AI assistance. Download the standalone HTML from Releases and open it in a WebGL 2 browser. Click or move the mouse to reveal the guided tour; press and hold to wander into the brushstrokes. Actual mobile-device performance has not been verified. The finished experience is available for personal viewing; production source files are not published. Painting and public-domain reproduction credits are listed above.
+A dynamic, interactive interpretation of Claude Monet’s *Impression, Sunrise* (1872), created by Bowen with AI assistance. [Experience online](https://bowen-co.github.io/impression-sunrise/) or download the standalone HTML from Releases and open it in a WebGL 2 browser. Click or move the mouse to reveal the guided tour; press and hold to wander into the brushstrokes. Actual mobile-device performance has not been verified. The finished experience is available for personal viewing; production source files are not published. Painting and public-domain reproduction credits are listed above.
