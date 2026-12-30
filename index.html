@@ -3227,7 +3227,7 @@ function renderStudio(canvas){
 }
 
 // One harbour, one uninterrupted camera movement. All coordinates are in
-// world space. A score leaves time between phrases when the camera rests.
+// world space. Only the final view is held.
 const waterStart=lookAt(...views[1].cam);
 const startPose=()=>widePose();
 function directionCurve(keys){
@@ -3243,28 +3243,62 @@ function directionCurve(keys){
   })
  }
  for(let j=last-1;j>=0;j--)for(let i=1;i<dd[j].length;i++)dd[j][i]-=hi[j]*dd[j+1][i];
- return s=>{
+ return (s,jet=false)=>{
   let j=1;while(j<last&&s>keys[j][0])j++;
   const a=keys[j-1],b=keys[j],h=b[0]-a[0],u=sat((s-a[0])/h),v=1-u;
   const at=i=>a[i]*v+b[i]*u+h*h/6*((v*v*v-v)*dd[j-1][i]+(u*u*u-u)*dd[j][i]);
+  if(jet){
+   const vel=i=>(b[i]-a[i])/h+h/6*((1-3*v*v)*dd[j-1][i]+(3*u*u-1)*dd[j][i]);
+   const acc=i=>v*dd[j-1][i]+u*dd[j][i];
+   return [at,vel,acc].map(f=>[1,2,3,4,5,6].map(i=>f(i)))
+  }
   return {pos:[at(1),at(2),at(3)],yaw:at(4)*RAD,pitch:at(5)*RAD,fov:at(6)}
  }
 }
 
+// Through each original view, join position, orientation and field of view
+// with matching velocity and acceleration in seconds. The return still
+// reverses depth once, while the camera rises and the eye follows the light.
+const crossings=[
+ [15.5,18.29,20.75,[0.074,-0.059,-0.18,0.244,-0.428,0.35],[-0.0114162,0.0102286,0.009662,-0.324947,-0.863635,1.5104195]],
+ [31.5,34.97,37.5,[0.021,-0.014,-0.052,-1.28,1.67,-0.03],[-0.005931,0.0016454,0.0093719,0.1212985,-0.1292977,-0.5246946]],
+ [40.25,43.2,46.25,[0.035,0.113,0,-0.102,-0.117,0.305],[-0.039,-0.171,0.973,-0.091,-0.38,4.72]]
+];
+function traverse(t0,t1,left,right){
+ const h=t1-t0;
+ const coeff=left[0].map((p,i)=>{
+  const v=left[1][i]*h,a=left[2][i]*h*h/2;
+  const d=right[0][i]-p-v-a,e=right[1][i]*h-v-2*a,f=right[2][i]*h*h-2*a;
+  return [p,v,a,10*d-4*e+f/2,-15*d+7*e-f,6*d-3*e+f/2]
+ });
+ return t=>{
+  const u=(t-t0)/h;
+  const [x,y,z,pan,tilt,fov]=coeff.map(([a,b,c,d,e,f])=>a+u*(b+u*(c+u*(d+u*(e+u*f)))));
+  return {pos:[x,y,z],yaw:pan*RAD,pitch:tilt*RAD,fov}
+ }
+}
 function score(title,duration,points,parts){
- const passages=parts.map(keys=>{
-  const from=keys[0][0],to=keys.at(-1)[0],curve=directionCurve(keys);
-  return {from,to,curve,keys}
+ const curves=parts.map(directionCurve),to=parts.at(-1).at(-1)[0];
+ const links=crossings.map(([a,b,c,v,w],i)=>{
+  const mid=[parts[i].at(-1).slice(1),v,w];
+  return [traverse(a,b,curves[i](a,true),mid),traverse(b,c,mid,curves[i+1](c,true))]
  });
  function at(t){
-  if(t<=0)return widePose();
-  for(let i=0;i<passages.length;i++){
-   const part=passages[i];
-   if(t<=part.to||i===passages.length-1)return part.curve(clamp(t,part.from,part.to))
+  if(t<=0||t>=to)return widePose();
+  for(let i=0;i<crossings.length;i++){
+   const [a,b,c]=crossings[i];
+   if(t<=a)return curves[i](t);
+   if(t<c)return links[i][t<b?0:1](t)
   }
+  return curves.at(-1)(t)
  }
- function still(t){return !passages.some(p=>t>p.from&&t<p.to)}
- return {title,duration,points,passages,at,still}
+ const keys=[];
+ for(let i=0;i<parts.length;i++){
+  const lo=i?crossings[i-1][2]:0,hi=crossings[i]?.[0]??to;
+  keys.push(...parts[i].filter(k=>k[0]>=lo&&k[0]<=hi));
+  if(crossings[i])keys.push([crossings[i][1],...parts[i].at(-1).slice(1)])
+ }
+ return {title,duration,points,passages:[{from:0,to,curve:at,keys}],at,still:t=>t<=0||t>=to}
 }
 // Return to the first view in a single continuous minute.
 const endsHome=true;
